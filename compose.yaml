@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: 'postgres:16-alpine'
+    container_name: direct-upload-db
+    environment:
+      POSTGRES_DB: direct_upload_db
+      POSTGRES_PASSWORD: secure_password_123
+      POSTGRES_USER: uploaduser
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uploaduser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - direct-upload-network
+
+  # LocalStack for local S3 testing (optional, can be commented out in prod)
+  localstack:
+    image: localstack/localstack:latest
+    container_name: direct-upload-s3
+    environment:
+      SERVICES: s3
+      DEBUG: 0
+      DOCKER_HOST: unix:///var/run/docker.sock
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    ports:
+      - '4566:4566'
+    volumes:
+      - localstack_data:/tmp/localstack
+    networks:
+      - direct-upload-network
+
+volumes:
+  postgres_data:
+  localstack_data:
+
+networks:
+  direct-upload-network:
+    driver: bridge
+
